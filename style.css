@@ -1,0 +1,199 @@
+/* --- Variables y Estilos Generales --- */
+:root {
+    --fire-red-deep: #780000;
+    --fire-red: #c1121f;
+    --fire-orange: #fdf0d5;
+    --dark-bg: #000000;
+    --text-glow: 0 0 8px rgba(255, 190, 10, 0.8);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Creepster', cursive;
+    color: var(--fire-orange);
+    background: linear-gradient(135deg, var(--fire-red-deep), var(--dark-bg) 60%, var(--fire-red));
+    background-attachment: fixed;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    perspective: 1000px;
+    overflow-x: hidden;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* --- Modales (Selección y Resultado) --- */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.8);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s, visibility 0.3s;
+}
+
+.modal-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.modal-content {
+    background: rgba(10, 10, 10, 0.7);
+    border: 2px solid var(--fire-red);
+    border-radius: 15px;
+    padding: 30px 40px;
+    text-align: center;
+    box-shadow: 0 0 25px var(--fire-red);
+    backdrop-filter: blur(8px);
+    transform: scale(0.9);
+    animation: fadeInModal 0.4s forwards;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+@keyframes fadeInModal {
+    to { transform: scale(1); }
+}
+
+.modal-content h1, .modal-content h2 {
+    font-size: 2.5rem;
+    text-shadow: var(--text-glow);
+    letter-spacing: 2px;
+}
+
+.modal-content img {
+    max-width: 250px;
+    border-radius: 10px;
+    margin: 0 auto;
+}
+
+.difficulty-btn, #restart-btn {
+    font-family: 'Creepster', cursive;
+    font-size: 1.5rem;
+    background-color: var(--fire-red);
+    color: var(--fire-orange);
+    border: 2px solid var(--fire-orange);
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-shadow: 1px 1px 3px var(--dark-bg);
+}
+
+.difficulty-btn:hover, #restart-btn:hover {
+    background-color: var(--fire-orange);
+    color: var(--fire-red);
+    box-shadow: 0 0 15px var(--fire-orange);
+}
+
+/* --- Contenedor del Juego y Header --- */
+#game-container {
+    width: 95%;
+    max-width: 900px;
+    padding: 20px;
+}
+
+.game-header {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.game-header h1 {
+    font-size: 3rem;
+    text-shadow: var(--text-glow);
+    margin-bottom: 10px;
+}
+
+#timer-container {
+    font-size: 1.8rem;
+    letter-spacing: 1px;
+}
+
+/* --- Tablero y Cartas --- */
+.game-board {
+    display: grid;
+    gap: 15px;
+    justify-content: center;
+}
+
+.card {
+    width: 120px;
+    height: 120px;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.6s;
+    cursor: pointer;
+}
+
+.card.is-flipped {
+    transform: rotateY(180deg);
+}
+
+.card-face {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+.card-front, .card-back {
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(5px);
+    box-shadow: 0 4px 15px rgba(200, 20, 30, 0.4);
+}
+
+.card-front img, .card-back img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.card-front {
+    transform: rotateY(180deg);
+}
+
+.card.matched {
+    transform: scale(0.9);
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* --- Responsive Design --- */
+@media (max-width: 768px) {
+    .card { width: 100px; height: 100px; }
+    .game-header h1 { font-size: 2.5rem; }
+    .modal-content { padding: 20px; }
+    .modal-content h1 { font-size: 2rem; }
+}
+
+@media (max-width: 480px) {
+    .card { width: 75px; height: 75px; }
+    .game-board { gap: 10px; }
+    #game-container { padding: 10px; }
+    .game-header h1 { font-size: 2rem; }
+    #timer-container { font-size: 1.5rem; }
+    .modal-content h1 { font-size: 1.5rem; }
+    .difficulty-btn { font-size: 1.2rem; }
+}

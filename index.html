@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jujutsu Kaisen - Memory Game</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Creepster&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- Variables y Estilos Generales --- */
+        :root {
+            --fire-red-deep: #780000;
+            --fire-red: #c1121f;
+            --fire-orange: #fdf0d5;
+            --dark-bg: #000000;
+            --text-glow: 0 0 8px rgba(255, 190, 10, 0.8);
+            --matched-glow: 0 0 15px rgba(0, 255, 255, 0.9); /* Un brillo cian para las cartas completadas */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Creepster', cursive;
+            color: var(--fire-orange);
+            background: linear-gradient(135deg, var(--fire-red-deep), var(--dark-bg) 60%, var(--fire-red));
+            background-attachment: fixed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            perspective: 1000px;
+            overflow-x: hidden;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* --- Modales (Selección y Resultado) --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: rgba(10, 10, 10, 0.7);
+            border: 2px solid var(--fire-red);
+            border-radius: 15px;
+            padding: 30px 40px;
+            text-align: center;
+            box-shadow: 0 0 25px var(--fire-red);
+            backdrop-filter: blur(8px);
+            transform: scale(0.9);
+            animation: fadeInModal 0.4s forwards;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        @keyframes fadeInModal {
+            to { transform: scale(1); }
+        }
+
+        .modal-content h1, .modal-content h2 {
+            font-size: 2.5rem;
+            text-shadow: var(--text-glow);
+            letter-spacing: 2px;
+        }
+
+        .modal-content img {
+            max-width: 250px;
+            border-radius: 10px;
+            margin: 0 auto;
+        }
+
+        .difficulty-btn, #restart-btn {
+            font-family: 'Creepster', cursive;
+            font-size: 1.5rem;
+            background-color: var(--fire-red);
+            color: var(--fire-orange);
+            border: 2px solid var(--fire-orange);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-shadow: 1px 1px 3px var(--dark-bg);
+        }
+
+        .difficulty-btn:hover, #restart-btn:hover {
+            background-color: var(--fire-orange);
+            color: var(--fire-red);
+            box-shadow: 0 0 15px var(--fire-orange);
+        }
+
+        /* --- Contenedor del Juego y Header --- */
+        #game-container {
+            width: 95%;
+            max-width: 900px;
+            padding: 20px;
+        }
+
+        .game-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .game-header h1 {
+            font-size: 3rem;
+            text-shadow: var(--text-glow);
+            margin-bottom: 10px;
+        }
+
+        #timer-container {
+            font-size: 1.8rem;
+            letter-spacing: 1px;
+        }
+
+        /* --- Tablero y Cartas --- */
+        .game-board {
+            display: grid;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .card {
+            width: 120px;
+            height: 120px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s, box-shadow 0.3s; /* Añadida transición para el brillo */
+            cursor: pointer;
+        }
+
+        .card.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .card-front, .card-back {
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+            box-shadow: 0 4px 15px rgba(200, 20, 30, 0.4);
+        }
+
+        .card-front img, .card-back img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .card-front {
+            transform: rotateY(180deg);
+        }
+
+        /**************************************************/
+        /*    AQUÍ ESTÁ LA CORRECCIÓN PARA LAS CARTAS     */
+        /*              ENCONTRADAS (`.matched`)          */
+        /**************************************************/
+        .card.matched {
+            cursor: default; /* El cursor ya no es una mano */
+            box-shadow: var(--matched-glow); /* Añade un brillo cian para indicar que está completa */
+        }
+        
+        /* Opcional: hacemos que el brillo se aplique a la cara frontal para que se vea mejor */
+        .card.matched .card-front {
+             box-shadow: var(--matched-glow);
+        }
+
+        /* --- Responsive Design --- */
+        @media (max-width: 768px) {
+            .card { width: 100px; height: 100px; }
+            .game-header h1 { font-size: 2.5rem; }
+            .modal-content { padding: 20px; }
+            .modal-content h1 { font-size: 2rem; }
+        }
+
+        @media (max-width: 480px) {
+            .card { width: 75px; height: 75px; }
+            .game-board { gap: 10px; }
+            #game-container { padding: 10px; }
+            .game-header h1 { font-size: 2rem; }
+            #timer-container { font-size: 1.5rem; }
+            .modal-content h1 { font-size: 1.5rem; }
+            .difficulty-btn { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- El resto del HTML (body) no cambia, lo incluyo para que sea el código completo -->
+
+    <!-- Selector de Dificultad -->
+    <div id="difficulty-selector" class="modal-overlay active">
+        <div class="modal-content">
+            <h1>Elige tu Nivel de Hechicero</h1>
+            <button class="difficulty-btn" data-level="easy">Fácil (4 Pares, 90s)</button>
+            <button class="difficulty-btn" data-level="medium">Intermedio (8 Pares, 60s)</button>
+            <button class="difficulty-btn" data-level="hard">Difícil (12 Pares, 40s)</button>
+        </div>
+    </div>
+
+    <!-- Contenedor Principal del Juego -->
+    <main id="game-container" class="hidden">
+        <header class="game-header">
+            <h1>Jujutsu Kaisen Memory</h1>
+            <div id="timer-container">
+                ⏳ Tiempo: <span id="timer">60</span>s
+            </div>
+        </header>
+
+        <section id="game-board" class="game-board">
+            <!-- Las cartas se generarán aquí con JavaScript -->
+        </section>
+    </main>
+
+    <!-- Modal de Resultados -->
+    <div id="result-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 id="result-message"></h2>
+            <img id="result-gif" src="" alt="Resultado del juego">
+            <button id="restart-btn">Jugar de Nuevo</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Referencias a Elementos del DOM ---
+            const gameBoard = document.getElementById('game-board');
+            const timerElement = document.getElementById('timer');
+            const difficultySelector = document.getElementById('difficulty-selector');
+            const gameContainer = document.getElementById('game-container');
+            const resultModal = document.getElementById('result-modal');
+            const resultMessage = document.getElementById('result-message');
+            const resultGif = document.getElementById('result-gif');
+            const restartBtn = document.getElementById('restart-btn');
+            const difficultyBtns = document.querySelectorAll('.difficulty-btn');
+
+            // --- Definición de Imágenes y Niveles (CORREGIDO PARA COINCIDIR CON TUS ARCHIVOS) ---
+            const allCards = [
+                { name: 'gojo', img: 'img/1.gif' },
+                { name: 'itadori', img: 'img/2.webp' },
+                { name: 'sukuna', img: 'img/3.webp' },
+                { name: 'fushiguro', img: 'img/4.jpg' },
+                { name: 'nobara', img: 'img/5.jpg' },
+                { name: 'maki', img: 'img/6.jpg' },
+                { name: 'toge', img: 'img/7.jpg' },
+                { name: 'panda', img: 'img/8.jpg' },
+                { name: 'nanami', img: 'img/9.jpg' },
+                { name: 'todo', img: 'img/10.jpg' },
+                { name: 'geto', img: 'img/11.jpg' },
+                { name: 'mahito', img: 'img/12.jpg' },
+            ];
+            
+            const levelConfig = {
+                easy: { pairs: 4, time: 90, grid: '4x2' },
+                medium: { pairs: 8, time: 60, grid: '4x4' },
+                hard: { pairs: 12, time: 40, grid: '6x4' }
+            };
+
+            // --- Estado del Juego ---
+            let firstCard = null;
+            let secondCard = null;
+            let lockBoard = false;
+            let matchesFound = 0;
+            let totalPairs = 0;
+            let timerId;
+
+            function shuffle(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+                return array;
+            }
+
+            function generateBoard(level) {
+                const config = levelConfig[level];
+                totalPairs = config.pairs;
+                
+                const [cols, rows] = config.grid.split('x');
+                gameBoard.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+                
+                const cardPool = allCards.slice(0, totalPairs);
+                const gameCards = shuffle([...cardPool, ...cardPool]);
+
+                gameBoard.innerHTML = ''; 
+                matchesFound = 0;
+
+                gameCards.forEach(cardInfo => {
+                    const cardElement = document.createElement('div');
+                    cardElement.classList.add('card');
+                    cardElement.dataset.name = cardInfo.name;
+
+                    cardElement.innerHTML = `
+                        <div class="card-face card-front">
+                            <img src="${cardInfo.img}" alt="${cardInfo.name}">
+                        </div>
+                        <div class="card-face card-back">
+                            <img src="img/back.jpg" alt="Reverso de la carta">
+                        </div>
+                    `;
+                    
+                    cardElement.addEventListener('click', flipCard);
+                    gameBoard.appendChild(cardElement);
+                });
+
+                startTimer(config.time);
+            }
+
+            function startTimer(duration) {
+                let timeLeft = duration;
+                timerElement.textContent = timeLeft;
+                clearInterval(timerId); 
+                
+                timerId = setInterval(() => {
+                    timeLeft--;
+                    timerElement.textContent = timeLeft;
+                    if (timeLeft <= 0) {
+                        clearInterval(timerId);
+                        showResult(false); 
+                    }
+                }, 1000);
+            }
+
+            function flipCard() {
+                if (lockBoard) return;
+                if (this === firstCard) return; 
+
+                this.classList.add('is-flipped');
+
+                if (!firstCard) {
+                    firstCard = this;
+                    return;
+                }
+
+                secondCard = this;
+                lockBoard = true; 
+
+                checkForMatch();
+            }
+
+            function checkForMatch() {
+                const isMatch = firstCard.dataset.name === secondCard.dataset.name;
+                isMatch ? disableCards() : unflipCards();
+            }
+
+            function disableCards() {
+                firstCard.removeEventListener('click', flipCard);
+                secondCard.removeEventListener('click', flipCard);
+                firstCard.classList.add('matched');
+                secondCard.classList.add('matched');
+
+                matchesFound++;
+                resetBoardState();
+
+                if (matchesFound === totalPairs) {
+                    clearInterval(timerId);
+                    setTimeout(() => showResult(true), 500); 
+                }
+            }
+
+            function unflipCards() {
+                setTimeout(() => {
+                    firstCard.classList.remove('is-flipped');
+                    secondCard.classList.remove('is-flipped');
+                    resetBoardState();
+                }, 1200);
+            }
+
+            function resetBoardState() {
+                [firstCard, secondCard] = [null, null];
+                lockBoard = false;
+            }
+
+            function showResult(isWin) {
+                gameContainer.classList.add('hidden');
+                resultModal.classList.add('active');
+
+                if (isWin) {
+                    resultMessage.textContent = '¡GANASTE, HECHICERO!';
+                    resultGif.src = 'img/ganaste.gif';
+                } else {
+                    resultMessage.textContent = '¡PERDISTE!';
+                    resultGif.src = 'img/perdiste.gif';
+                }
+            }
+
+            function restartGame() {
+                resultModal.classList.remove('active');
+                difficultySelector.classList.add('active');
+                gameBoard.innerHTML = '';
+            }
+
+            difficultyBtns.forEach(button => {
+                button.addEventListener('click', () => {
+                    const level = button.dataset.level;
+                    difficultySelector.classList.remove('active');
+                    gameContainer.classList.remove('hidden');
+                    generateBoard(level);
+                });
+            });
+
+            restartBtn.addEventListener('click', restartGame);
+        });
+    </script>
+</body>
+</html>
